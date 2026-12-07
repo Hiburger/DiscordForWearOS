@@ -16,7 +16,7 @@
 
 Hi ! This is an unofficial, open-source Discord client for your Wear OS watch built and tested for **Pixel Watch** and **Galaxy Watch** (but should run on any modern WearOS).
 
-This is a fork of [Zaffox/Discord-WearOS](https://github.com/Zaffox/Discord-WearOS) on GitHub, kept alive after the original project went inactive (and.... it's back now!). The assets and most of the code are from that repo.
+This is a fork of [Zaffox/Discord-WearOS](https://github.com/Zaffox/Discord-WearOS) on GitHub, kept alive after the original project went inactive (and.... it's back now!). The assets and most of the code are from that repo. A mirror of this repo can also be found at https://git.olynthe.org/root/DiscordForWearOS
 
 | Home | Servers | DMs |
 |:---:|:---:|:---:|
