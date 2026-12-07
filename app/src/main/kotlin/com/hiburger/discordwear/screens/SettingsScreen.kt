@@ -3,7 +3,6 @@ package com.hiburger.discordwear.screens
 import android.app.Activity
 import android.view.WindowManager
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -69,6 +68,30 @@ fun SettingsScreen(
 
     var showLogoutConfirm by remember { mutableStateOf(false) }
     val updateState by UpdateChecker.state.collectAsState()
+    var updateReady by remember { mutableStateOf(false) }
+
+    fun startDownload(url: String) {
+        if (downloading) return
+        downloading = true
+        downloadProgress = 0f
+        downloadError = ""
+        updateReady = false
+        scope.launch {
+            ApkInstaller.downloadAndInstall(
+                context = context,
+                url = url,
+                onProgress = { downloadProgress = it }
+            ).onSuccess { updateReady = true }
+                .onFailure { downloadError = it.message ?: "Download failed" }
+            downloading = false
+        }
+    }
+
+    // An update was found -> download starts right away
+    LaunchedEffect(updateState) {
+        val release = (updateState as? UpdateChecker.UpdateState.UpdateAvailable)?.release
+        if (release?.apkUrl != null && !updateReady) startDownload(release.apkUrl)
+    }
 
     if (showLogoutConfirm) {
         ScreenScaffold(scrollState = rememberScalingLazyListState()) {
@@ -298,108 +321,45 @@ fun SettingsScreen(
             }
 
             updateStatusIndex = indexedItem {
-                val statusText = when (val s = updateState) {
-                    is UpdateChecker.UpdateState.Idle -> "v${UpdateChecker.CURRENT_VERSION}"
-                    is UpdateChecker.UpdateState.Checking -> "Checking…"
-                    is UpdateChecker.UpdateState.UpToDate -> "v${UpdateChecker.CURRENT_VERSION} (up to date)"
-                    is UpdateChecker.UpdateState.UpdateAvailable -> "v${s.release.tagName} available!"
-                    is UpdateChecker.UpdateState.Error -> "Check failed: ${s.message}"
+                val release = (updateState as? UpdateChecker.UpdateState.UpdateAvailable)?.release
+                val btnText = when {
+                    downloading -> "Downloading v${release?.tagName ?: ""}… ${(downloadProgress * 100).toInt()}%"
+                    downloadError.isNotEmpty() -> "Download failed"
+                    updateReady -> "Install update"
+                    updateState is UpdateChecker.UpdateState.Checking -> "Checking…"
+                    updateState is UpdateChecker.UpdateState.UpToDate -> "Already up to date"
+                    updateState is UpdateChecker.UpdateState.Error -> "Check failed"
+                    updateState is UpdateChecker.UpdateState.UpdateAvailable && release?.apkUrl == null -> "Update available"
+                    else -> "Check for updates"
                 }
-                val statusColor = when (updateState) {
-                    is UpdateChecker.UpdateState.UpdateAvailable -> MaterialTheme.colorScheme.primary
-                    is UpdateChecker.UpdateState.Error -> MaterialTheme.colorScheme.error
-                    else -> MaterialTheme.colorScheme.onSurfaceVariant
-                }
-                Text(
-                    text = statusText,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = statusColor,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-
-            indexedItem {
                 Button(
-                    onClick = { UpdateChecker.checkNow(context) },
-                    modifier = Modifier.fillMaxWidth().height(48.dp),
-                    enabled = updateState !is UpdateChecker.UpdateState.Checking,
-                    colors = ButtonDefaults.filledTonalButtonColors()
-                ) {
-                    Text(
-                        if (updateState is UpdateChecker.UpdateState.Checking) "Checking…" else "Check for updates",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-            }
-
-            if (updateState is UpdateChecker.UpdateState.UpdateAvailable) {
-                val release = (updateState as UpdateChecker.UpdateState.UpdateAvailable).release
-
-                if (release.apkUrl != null) {
-                    indexedItem {
-                        Button(
-                            onClick = {
-                                if (!downloading) {
-                                    downloading = true
-                                    downloadProgress = 0f
-                                    downloadError = ""
-                                    scope.launch {
-                                        ApkInstaller.downloadAndInstall(
-                                            context = context,
-                                            url = release.apkUrl,
-                                            onProgress = { p ->
-                                                downloadProgress = p
-                                            }
-                                        ).onFailure { downloadError = it.message ?: "Download failed" }
-                                        downloading = false
-                                    }
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth().height(48.dp),
-                            enabled = !downloading,
-                            colors = ButtonDefaults.buttonColors()
-                        ) {
-                            Text(
-                                if (downloading) "Downloading…" else "Download & Install APK",
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                        }
-                    }
-
-                    if (downloading) {
-                        indexedItem {
-                            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
-                                LinearProgressIndicator(
-                                    progress = { downloadProgress },
-                                    modifier = Modifier.fillMaxWidth().height(4.dp)
-                                )
-                                Text(
-                                    text = "${(downloadProgress * 100).toInt()}%",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    textAlign = TextAlign.Center
-                                )
+                    onClick = {
+                        val s = updateState
+                        when {
+                            updateReady -> ApkInstaller.installDownloaded(context)
+                            downloadError.isNotEmpty() && s is UpdateChecker.UpdateState.UpdateAvailable && s.release.apkUrl != null ->
+                                startDownload(s.release.apkUrl)
+                            else -> {
+                                downloadError = ""
+                                updateReady = false
+                                UpdateChecker.checkNow(context)
                             }
                         }
-                    }
-
-                    if (downloadError.isNotEmpty()) {
-                        indexedItem {
-                            Text(
-                                downloadError,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                    }
+                    },
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    enabled = updateState !is UpdateChecker.UpdateState.Checking && !downloading,
+                    colors = ButtonDefaults.filledTonalButtonColors()
+                ) {
+                    Text(btnText, style = MaterialTheme.typography.bodySmall)
                 }
+            }
 
+            // Manual fallback when the release ships no APK asset or the in-watch download failed.
+            val availRelease = (updateState as? UpdateChecker.UpdateState.UpdateAvailable)?.release
+            if (availRelease != null && (availRelease.apkUrl == null || downloadError.isNotEmpty())) {
                 indexedItem {
                     Button(
-                        onClick = { ApkInstaller.openInPhoneBrowser(context, release.htmlUrl) },
+                        onClick = { ApkInstaller.openInPhoneBrowser(context, availRelease.htmlUrl) },
                         modifier = Modifier.fillMaxWidth().height(48.dp),
                         colors = ButtonDefaults.filledTonalButtonColors()
                     ) {

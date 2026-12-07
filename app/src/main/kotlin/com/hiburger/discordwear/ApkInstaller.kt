@@ -59,20 +59,32 @@ object ApkInstaller {
 
             onProgress(1f)
 
-            // Fire install intent via FileProvider so Android 7+ can open it
-            val uri = FileProvider.getUriForFile(
-                context,
-                "${context.packageName}.fileprovider",
-                file
-            )
-            val install = Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(uri, "application/vnd.android.package-archive")
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION
-            }
-            context.startActivity(install)
+            // Fire the install prompt via the shared helper (also used to re-prompt for an already-downloaded APK); FileProvider URI so Android 7+ can open it
+            openInstallPrompt(context, file)
 
             file
         }
+    }
+
+    fun installDownloaded(context: Context): Boolean {
+        val dir = context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+            ?: context.filesDir
+        val file = File(dir, "DiscordWear-update.apk")
+        if (!file.exists()) return false
+        return runCatching { openInstallPrompt(context, file) }.isSuccess
+    }
+
+    private fun openInstallPrompt(context: Context, file: File) {
+        val uri = FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            file
+        )
+        val install = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/vnd.android.package-archive")
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION
+        }
+        context.startActivity(install)
     }
 
     /** Opens the release HTML page in the phone's browser via RemoteIntent. */
