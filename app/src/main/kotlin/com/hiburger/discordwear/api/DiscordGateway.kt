@@ -14,6 +14,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
+import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -49,6 +50,7 @@ class DiscordGateway(private val token: String) {
         const val DISPATCH = 0
         const val HEARTBEAT = 1
         const val IDENTIFY = 2
+        const val PRESENCE = 3
         const val RESUME = 6
         const val RECONNECT = 7
         const val INVALID_SESSION = 9
@@ -135,6 +137,20 @@ class DiscordGateway(private val token: String) {
             .put("session_id", sessionId)
             .put("seq", seq.get())
         send(Op.RESUME, d)
+    }
+
+    /**
+     * Broadcasts our own presence (online/idle/dnd/invisible) so other users
+     * see the status we picked. Applied to the current session and stored by
+     * Discord in the account's user settings.
+     */
+    fun updatePresence(status: String) {
+        val d = JSONObject()
+            .put("since", System.currentTimeMillis())
+            .put("activities", JSONArray())
+            .put("status", status)
+            .put("afk", false)
+        send(Op.PRESENCE, d)
     }
 
     private inner class Listener : WebSocketListener() {

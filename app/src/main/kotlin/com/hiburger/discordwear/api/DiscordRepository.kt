@@ -20,6 +20,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
+import com.hiburger.discordwear.SetupPreferences
 
 // A message worth notifying the user about (a DM or a mention)
 data class MessageNotification(
@@ -152,6 +153,25 @@ class DiscordRepository(token: String, private val context: Context? = null, val
     val presences: StateFlow<Map<String, UserPresence>> = _presences.asStateFlow()
 
     fun getPresence(userId: String): UserPresence? = _presences.value[userId]
+
+    private fun statusFromWire(wire: String): OnlineStatus = when (wire) {
+        "idle" -> OnlineStatus.IDLE
+        "dnd" -> OnlineStatus.DND
+        "invisible" -> OnlineStatus.INVISIBLE
+        else -> OnlineStatus.ONLINE
+    }
+
+    /**
+     * Updates our own presence (online/idle/dnd/invisible): persists the
+     * choice, reflects it locally and broadcasts it over the gateway.
+     */
+    fun setSelfStatus(wire: String) {
+        context?.let { SetupPreferences.setSelfStatus(it, wire) }
+        currentUserId?.let { uid ->
+            _presences.update { current -> current + (uid to UserPresence(uid, statusFromWire(wire))) }
+        }
+        if (!mock) gateway.updatePresence(wire)
+    }
 
     val gatewayEvents = gateway.events
 
@@ -616,6 +636,12 @@ class DiscordRepository(token: String, private val context: Context? = null, val
                                 .filter { it.userId.isNotEmpty() }
                                 .associateBy { it.userId }
                         }
+                        // Re-apply the status the user picked so it survives
+                        // fresh sessions/reconnects (Discord defaults to online).
+                        val storedStatus = context?.let { SetupPreferences.getSelfStatus(it) }
+                        if (storedStatus != null && storedStatus != "online") {
+                            gateway.updatePresence(storedStatus)
+                        }
                     }
 
                     is GatewayEvent.MessageCreate -> {
@@ -768,6 +794,7 @@ class DiscordRepository(token: String, private val context: Context? = null, val
         val alice = DiscordUser(id = "2001", username = "alice", discriminator = "0002", globalName = "Alice", avatarHash = null)
         val bob = DiscordUser(id = "2002", username = "bob", discriminator = "0003", globalName = "Bob", avatarHash = null)
         val carol = DiscordUser(id = "2003", username = "carol", discriminator = "0004", globalName = "Carol", avatarHash = null)
+        val dave = DiscordUser(id = "2004", username = "dave", discriminator = "0005", globalName = "Dave", avatarHash = null)
 
         _currentUser.value = me
         currentUserId = me.id
@@ -775,6 +802,7 @@ class DiscordRepository(token: String, private val context: Context? = null, val
         userDisplayNames[alice.id] = alice.displayName
         userDisplayNames[bob.id] = bob.displayName
         userDisplayNames[carol.id] = carol.displayName
+        userDisplayNames[dave.id] = dave.displayName
 
         _guilds.value = listOf(
             Guild("9001", "Wear OS Dev", null),
@@ -785,7 +813,8 @@ class DiscordRepository(token: String, private val context: Context? = null, val
         val dmAlice = Channel("3001", ChannelType.DM, null, "", null, "6009", null, 0, recipients = listOf(alice))
         val dmBob = Channel("3002", ChannelType.DM, null, "", null, "6003", null, 0, recipients = listOf(bob))
         val dmCarol = Channel("3003", ChannelType.DM, null, "", null, "6008", null, 0, recipients = listOf(carol))
-        _dmChannels.value = listOf(dmAlice, dmBob, dmCarol)
+        val dmDave = Channel("3004", ChannelType.DM, null, "", null, "6014", null, 0, recipients = listOf(dave))
+        _dmChannels.value = listOf(dmAlice, dmBob, dmCarol, dmDave)
 
         val general = Channel("4001", ChannelType.GUILD_TEXT, "9001", "general", "Watch talk", "6010", null, 0)
         val development = Channel("4002", ChannelType.GUILD_TEXT, "9001", "development", "Build logs", "6007", null, 1)
@@ -815,6 +844,7 @@ class DiscordRepository(token: String, private val context: Context? = null, val
             ),
             "3002" to listOf(msg("6003", "3002", bob, "gg on the release")),
             "3003" to listOf(msg("6008", "3003", carol, "typing test")),
+            "3004" to listOf(msg("6014", "3004", dave, "brb, walking the dog")),
             "4001" to listOf(
                 msg("6005", "4001", bob, "morning all"),
                 msg("6006", "4001", carol, "who broke the build?"),
@@ -830,7 +860,8 @@ class DiscordRepository(token: String, private val context: Context? = null, val
         _presences.value = mapOf(
             "2001" to UserPresence("2001", OnlineStatus.ONLINE),
             "2002" to UserPresence("2002", OnlineStatus.DND),
-            "2003" to UserPresence("2003", OnlineStatus.OFFLINE)
+            "2003" to UserPresence("2003", OnlineStatus.OFFLINE),
+            "2004" to UserPresence("2004", OnlineStatus.IDLE)
         )
 
         _readState.value = mapOf(

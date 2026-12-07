@@ -132,9 +132,14 @@ class MainActivity : ComponentActivity() {
                                         popUpTo(0) { inclusive = true }
                                     }
                                 },
+                                onNavigateToStatusPicker = { navController.navigate("statuspicker") },
                                 scrollToUpdate = settingsScrollToUpdate,
                                 onUpdateShown = { settingsScrollToUpdate = false }
                             )
+                        }
+
+                        composable("statuspicker") {
+                            StatusPickerScreen()
                         }
 
                         composable("chatscreen/{channelId}/{channelName}/{guildId}") { back ->

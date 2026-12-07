@@ -76,6 +76,17 @@ object SetupPreferences {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .getBoolean(KEY_MOCK_MODE, false)
 
+    private const val KEY_SELF_STATUS = "self_status"
+
+    fun getSelfStatus(context: Context): String =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_SELF_STATUS, "online") ?: "online"
+
+    fun setSelfStatus(context: Context, status: String) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit { putString(KEY_SELF_STATUS, status) }
+    }
+
     fun isSetupComplete(context: Context): Boolean =
         getToken(context) != null || isMockMode(context)
 

@@ -14,6 +14,7 @@ import androidx.wear.compose.foundation.lazy.ScalingLazyListItemScope
 import androidx.wear.compose.foundation.lazy.ScalingLazyListScope
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material3.*
+import com.hiburger.discordwear.api.OnlineStatus
 import com.hiburger.discordwear.ApkInstaller
 import com.hiburger.discordwear.NotificationService
 import com.hiburger.discordwear.SetupPreferences
@@ -24,6 +25,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun SettingsScreen(
     onLogOut: () -> Unit = {},
+    onNavigateToStatusPicker: () -> Unit = {},
     scrollToUpdate: Boolean = false,
     onUpdateShown: () -> Unit = {}
 ) {
@@ -272,6 +274,14 @@ fun SettingsScreen(
 
             indexedItem {
                 Button(
+                    onClick = onNavigateToStatusPicker,
+                    modifier = Modifier.fillMaxWidth().height(48.dp),
+                    colors = ButtonDefaults.filledTonalButtonColors()
+                ) { Text("Change status") }
+            }
+
+            indexedItem {
+                Button(
                     onClick = { showLogoutConfirm = true },
                     modifier = Modifier.fillMaxWidth().height(48.dp),
                     colors = ButtonDefaults.filledTonalButtonColors()
@@ -421,4 +431,48 @@ fun SettingsScreen(
     }
 }
 
+// Discord-style status picker as its own navigation destination (statuses apply on tap)
+@Composable
+fun StatusPickerScreen() {
+    val context = LocalContext.current
+    val repo = context.discordApp.repository
+    var currentStatus by remember { mutableStateOf(SetupPreferences.getSelfStatus(context)) }
+    ScreenScaffold(scrollState = rememberScalingLazyListState()) {
+        ScalingLazyColumn(modifier = Modifier.fillMaxSize()) {
+            item {
+                Text(
+                    "Change status",
+                    style = MaterialTheme.typography.titleMedium,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp)
+                )
+            }
+            items(STATUS_OPTIONS.size) { i ->
+                val (wire, label, status) = STATUS_OPTIONS[i]
+                val selected = currentStatus == wire
+                Button(
+                    onClick = {
+                        currentStatus = wire
+                        repo?.setSelfStatus(wire)
+                    },
+                    modifier = Modifier.width(170.dp).height(40.dp),
+                    colors = if (selected) ButtonDefaults.buttonColors() else ButtonDefaults.filledTonalButtonColors()
+                ) {
+                    StatusDot(status = status, size = 14.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(label, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        }
+    }
+}
+
 // good morning 😴
+
+// (wire value, label, status with discord's own order)
+private val STATUS_OPTIONS = listOf(
+    Triple("online", "Online", OnlineStatus.ONLINE),
+    Triple("idle", "Idle", OnlineStatus.IDLE),
+    Triple("dnd", "Do not disturb", OnlineStatus.DND),
+    Triple("invisible", "Invisible", OnlineStatus.INVISIBLE)
+)
