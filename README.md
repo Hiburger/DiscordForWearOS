@@ -119,6 +119,6 @@ GitHub doesn't show contributors on forks, so here they are !
 
 ## Credits :)
 
-- Original project: [Zaffox/Discord-WearOS](https://github.com/Zaffox/Discord-WearOS) // huge thanks to [@Zaffox](https://github.com/Zaffox) for creating it
+- Original project: [Zaffox/Discord-WearOS](https://github.com/Zaffox/Discord-WearOS)
 - Logo by Mirabelle SALLES
-- Licensed under [GPL-3.0](LICENSE) (like the original project)
+- Licensed under [GPL-3.0](LICENSE)
