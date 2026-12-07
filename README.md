@@ -2,6 +2,10 @@
   <img src="DiscordWear.png" width="200" alt="DiscordWear logo"/>
 </p>
 
+<p align="center">
+  <em>Logo by <strong>Mirabelle SALLES</strong></em>
+</p>
+
 <h1 align="center">DiscordWear</h1>
 
 <p align="center">
@@ -73,16 +77,8 @@ Ports and codes expire after a couple of minutes... if a step fails, just genera
 
 ### Things you should know !
 
-> [!IMPORTANT]
-> If you have the original app installed, you **must uninstall it first** !
->
-> This fork is signed with a different key, so installing over the original fails (with the following unclear error: "App not installed"). You will need to log in again after installing.
->
-> **Updating from 1.7.2 or older?** The app package changed from `com.zaffox.discordwear` to `com.hiburger.discordwear`, so the new version installs alongside the old one instead of replacing it. Uninstall the old app first (you will have to log in again).
-> 
-> Allowing notifications lets the app run in the background almost all the time. This may use more battery. If you prioritize battery life, consider disabling notification permissions.
-> 
-> This is a 3rd party client, and the discord people don't like that. Using this app goes against their ToS and could lead to a ban (even if the risk is pretty low). I am not responsible for it if your account gets banned.
+Allowing notifications lets the app run in the background almost all the time. This may use more battery. If you prioritize battery life, consider disabling notification permissions.  
+This is a 3rd party client, and the discord people don't like that. Using this app goes against their ToS and could lead to a ban (even if the risk is pretty low). I am not responsible for it if your account gets banned.
 
 ## Login
 
@@ -124,4 +120,5 @@ GitHub doesn't show contributors on forks, so here they are !
 ## Credits :)
 
 - Original project: [Zaffox/Discord-WearOS](https://github.com/Zaffox/Discord-WearOS) // huge thanks to [@Zaffox](https://github.com/Zaffox) for creating it
+- Logo by Mirabelle SALLES
 - Licensed under [GPL-3.0](LICENSE) (like the original project)
