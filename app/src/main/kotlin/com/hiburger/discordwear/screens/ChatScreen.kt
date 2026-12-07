@@ -861,9 +861,9 @@ internal fun MessageOptionsScreen(
             item {
                 Button(
                     onClick = onDismiss,
-                    modifier = Modifier.fillMaxWidth().height(36.dp),
-                    colors = ButtonDefaults.outlinedButtonColors()
-                ) { Text("Cancel") }
+                    modifier = Modifier.padding(top = 10.dp).height(36.dp),
+                    colors = ButtonDefaults.filledTonalButtonColors()
+                ) { Text("cancel") }
             }
         }
     }
