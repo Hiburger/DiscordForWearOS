@@ -206,14 +206,6 @@ fun DmsScreen(
     }
 }
 
-private fun OnlineStatus.dotColor(): Color = when (this) {
-    OnlineStatus.ONLINE -> Color(0xFF23A55A)
-    OnlineStatus.IDLE -> Color(0xFFF0B232)
-    OnlineStatus.DND -> Color(0xFFF23F43)
-    OnlineStatus.INVISIBLE,
-    OnlineStatus.OFFLINE -> Color(0xFF80848E)
-}
-
 // Stable across recompositions: building the request inline makes Coil restart
 // the load every time the list recomposes (e.g. on presence updates)
 @Composable
@@ -347,16 +339,16 @@ private fun DmButton(
                         Box(
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
-                                .defaultMinSize(minWidth = 15.dp, minHeight = 15.dp)
-                                .background(Color(0xFFF23F43), CircleShape)
-                                .padding(horizontal = 3.dp),
+                                .size(16.dp)
+                                .background(Color(0xFFF23F43), CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = if (mentionCount > 99) "99+" else mentionCount.toString(),
                                 color = Color.White,
                                 fontSize = 8.sp,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1
                             )
                         }
                     } else if (hasUnread && !isHidden) {
@@ -368,10 +360,14 @@ private fun DmButton(
                 }
                 if (!isHidden) {
                     Box(
-                        modifier = Modifier.size(13.dp).background(Color(0xFF1E1F22), CircleShape),
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .offset(y = (-5).dp)
+                            .size(17.dp)
+                            .background(Color(0xFF1E1F22), CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        Box(modifier = Modifier.size(9.dp).background(status.dotColor(), CircleShape))
+                        StatusDot(status = status, size = 12.dp)
                     }
                 }
             }
